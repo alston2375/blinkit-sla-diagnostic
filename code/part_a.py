@@ -1,7 +1,8 @@
+import sys
+sys.path.insert(0, ".")
 import os
 import pandas as pd
 import helpers
-
 
 def clean_cluster(val):
     if pd.isna(val):

@@ -1,18 +1,33 @@
 # Blinkit Delivery SLA Diagnostic
 
-## Data Fingerprint
+A reproducible Decision Pack investigating where Blinkit's 10-minute delivery promise breaks, why those delays happen, and which three operational fixes to fund first. All data is synthetic and generated locally; the generated `data/` folder is intentionally excluded from Git.
 
-```
+## Problem Statement
+A single city-wide on-time percentage makes delivery performance look calmer than it is. This repository answers three core operational questions using one connected pipeline:
+1. **Trust the extract:** Deduplicate, standardize spellings, handle missing/impossible values, and define KPI ownership (`docs/kpi_tree.md`, `docs/data_dictionary.md`).
+2. **Locate real bottlenecks:** Isolate cluster, hour-band, and category breakdowns and test whether spikes are signal or four-week noise (`outputs/part_b_*.csv`, `docs/part_b_findings.md`).
+3. **Prioritize fixes & govern AI:** Size three candidate interventions in minutes saved via regression, audit residuals, and document AI assistant grounding and verification (`outputs/part_c_*.csv`, `docs/part_c_findings.md`, `agent/`, `docs/chart_spec.md`, `docs/executive_memo.md`).
+
+## Environment Setup
+- Python 3.9+ with pinned versions in `requirements.txt` (`pandas`, `numpy`, `scipy`).
+- Root data and helper modules: `generate_data.py` and `helpers.py`.
+
+## Run Order
+Always run from the repository root (`python code/part_a.py`, `python code/part_b.py`, `python code/part_c.py`). Running from inside `code/` will fail to resolve `helpers.py` and the local `data/` directory.
+
+```bash
+python code/part_a.py
+python code/part_b.py
+python code/part_c.py
+
+## Fingerprint
 data/orders_raw.csv written: 9060 rows
-```
 
-## Part A Cleaning Rules & Rationale
+## Decision Pack Map
+- `code/`: `part_a.py`, `part_b.py`, `part_c.py`
+- `outputs/`: `fingerprint.txt`, `part_a_results.txt`, `part_b_results.txt`, `part_c_results.txt`, `part_b_band_table.csv`, `part_b_category_table.csv`, `part_b_cell_table.csv`, `part_b_cluster_table.csv`, `part_c_regression.csv`, `part_c_residual_by_cluster.csv`
+- `docs/`: `kpi_tree.md`, `data_dictionary.md`, `part_b_findings.md`, `part_c_findings.md`, `chart_spec.md`, `executive_memo.md`
+- `agent/`: `agent_spec.md`, `grounding_pack.md`, `baseline_run.md`, `run_1.md`, `verification_log.md`
 
-1. **Duplicates (`drop_exact_duplicates`, keep first):** Exact duplicate rows are dropped because counting the same order twice inflates order volume and distorts SLA percentages.
-2. **Count the defects (before replacement):** Defect counts are recorded after deduplication and before any replacement so the raw data quality issues are measured accurately without double-counting duplicates or masking impossible values.
-3. **Standardise text (`cluster` and `category`):** Variant casings, spaces, and typos are mapped to canonical names so orders from the same zone or category are grouped together instead of split across separate labels.
-4. **Impossible values (`delivery_min > 90`, `distance_km > 10`):** Out-of-range values are replaced with the median of valid values rather than dropped so usable order rows are retained without letting extreme recording errors skew averages.
-5. **Blank delivery times (`dropna` on `delivery_min`):** Rows missing `delivery_min` are dropped rather than filled because delivery duration is the outcome variable needed to judge SLA compliance and filling it would fabricate SLA results.
-6. **Derived columns:** Date, hour, time band, SLA flags (`on_time`, `on_time_strict`), and segment flags (`fruits_veg`, `evening_peak`) are derived once on the clean table so every downstream analysis uses the exact same fixed definitions.
-
-**Note on medians computed before replacement:** Both `median_valid_delivery` (`9.0000`) and `median_valid_distance` (`1.8000`) were computed on the de-duplicated table using only valid rows (`delivery_min <= 90`, `distance_km <= 10`, excluding blanks) *before* replacing any impossible values.
+## AI Assistance Note
+An AI assistant helped draft, structure, and debug parts of the Python scripts (`code/part_a.py`, `code/part_b.py`, `code/part_c.py`) and organize repository documentation. Every metric reported in this repository comes from scripts executed locally on this repository and committed `outputs/` artifacts.
